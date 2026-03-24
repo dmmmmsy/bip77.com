@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>bip77.com - Player</title>
+<style>
+body{font-family:Arial;background:#111;color:white;margin:0;text-align:center;}
+header{background:black;padding:15px;font-size:28px;font-weight:bold;color:gold;}
+.banner{background:red;padding:10px;font-size:20px;}
+.box{width:350px;margin:auto;margin-top:40px;background:#222;padding:20px;border-radius:10px;}
+input{width:90%;padding:10px;margin:6px;border:none;border-radius:5px;}
+button{padding:8px 15px;margin:6px;border:none;border-radius:5px;background:#00aaff;color:white;cursor:pointer;}
+a{color:#00aaff;cursor:pointer;}
+#registerBox,#forgotBox,#dualGameBox{display:none;}
+.cskh{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#25D366;padding:20px 25px;font-size:24px;border-radius:50px;cursor:pointer;box-shadow:0 0 20px rgba(0,255,0,0.7);z-index:9999;}
+.cskh:hover{transform:translate(-50%,-50%) scale(1.1);transition:0.2s;}
+.tabs{margin-top:20px;}
+.tabs button{background:#555;color:white;margin:0 5px;}
+.tabcontent{display:none;margin-top:20px;background:#333;padding:15px;border-radius:10px;text-align:left;}
+.copyBtn{background:#ff5500;color:white;padding:3px 8px;margin-left:5px;font-size:12px;}
+.goiBox{border:1px solid #555;padding:10px;margin-bottom:10px;border-radius:8px;background:#222;}
+#thongBao{position:fixed;bottom:0;width:100%;background:#333;color:gold;padding:5px 0;overflow:hidden;white-space:nowrap;}
+.histBox{background:#222;padding:5px;margin:5px 0;border-radius:5px;}
+</style>
+</head>
+<body>
+
+<header>bip77.com</header>
+<div class="banner">🔥 GAME UY TÍN - NẠP RÚT NHANH 🔥</div>
+
+<!-- Login -->
+<div class="box" id="loginBox">
+<h2>Đăng Nhập</h2>
+<input id="loginUser" placeholder="Tên tài khoản"><br>
+<input id="loginPass" type="password" placeholder="Mật khẩu"><br>
+<button onclick="login()">Đăng nhập</button>
+<p><a onclick="showRegister()">Đăng ký</a> | <a onclick="showForgot()">Quên mật khẩu</a></p>
+</div>
+
+<!-- Register -->
+<div class="box" id="registerBox">
+<h2>Đăng Ký</h2>
+<input id="regUser" placeholder="Tên tài khoản"><br>
+<input id="regPass" type="password" placeholder="Mật khẩu"><br>
+<input id="regPass2" type="password" placeholder="Nhập lại mật khẩu"><br>
+<input id="phone" placeholder="Số điện thoại"><br>
+<input id="name" placeholder="Tên nhân vật"><br>
+<button onclick="register()">Tạo tài khoản</button>
+<p><a onclick="showLogin()">Quay lại đăng nhập</a></p>
+</div>
+
+<!-- Forgot -->
+<div class="box" id="forgotBox">
+<h2>Quên Mật Khẩu</h2>
+<input id="forgotUser" placeholder="Tên tài khoản"><br>
+<input id="forgotPhone" placeholder="Số điện thoại"><br>
+<button onclick="resetPass()">Lấy lại mật khẩu</button>
+<p><a onclick="showLogin()">Quay lại đăng nhập</a></p>
+</div>
+
+<!-- Player Dashboard -->
+<div class="box" id="dualGameBox">
+<h2>Chào, <span id="playerName"></span> | Số dư: <span id="balance">0</span> VNĐ</h2>
+<button onclick="logout()">Đăng xuất</button>
+
+<div class="tabs">
+  <button onclick="openTab('tabGoi')">Gói Đầu Tư</button>
+  <button onclick="openTab('tabDaMua')">Gói Đã Mua</button>
+  <button onclick="openTab('tabHoSo')">Hồ Sơ</button>
+</div>
+
+<div id="tabGoi" class="tabcontent">
+  <div id="goiDauTu"></div>
+</div>
+
+<div id="tabDaMua" class="tabcontent">
+  <div id="goiDaMua"></div>
+</div>
+
+<div id="tabHoSo" class="tabcontent">
+  <h3>Hồ sơ</h3>
+  <p>Tên nhân vật: <span id="hoTen"></span></p>
+  <p>Số dư: <span id="balanceHS">0</span> VNĐ</p>
+  
+  <button onclick="toggleBankInfo()">Thông tin ngân hàng</button>
+  <div id="bankInfo" style="display:none;margin-top:10px;">
+    <input id="linkCtk" placeholder="Chủ tài khoản"><br>
+    <input id="linkStk" placeholder="Số tài khoản"><br>
+    <input id="linkNganHang" placeholder="Ngân hàng"><br>
+    <button onclick="lienKet()">Liên kết</button>
+  </div>
+  
+  <h4>Rút tiền</h4>
+  <input id="rutTien" placeholder="Nhập số tiền rút"><br>
+  <button onclick="rutTien()">Rút</button>
+
+  <h4>Lịch sử liên kết ngân hàng</h4>
+  <div id="histBank"></div>
+  
+  <h4>Lịch sử rút tiền</h4>
+  <div id="histRut"></div>
+</div>
+
+</div>
+
+<div class="cskh" id="cskh" onclick="window.open('https://t.me/hotro_gam77bip','_blank')">📞 CSKH</div>
+<div id="thongBao"></div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<script>
+// ==== Firebase config ====
+var firebaseConfig = {
+  apiKey: "AIzaSyCbVOFirwqee7TjCmh-KDUFokESd4alPas",
+  authDomain: "adbip77.firebaseapp.com",
+  databaseURL: "https://adbip77-default-rtdb.firebaseio.com",
+  projectId: "adbip77",
+  storageBucket: "adbip77.firebasestorage.app"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+
+var currentUser = null;
+
+var goiList=[
+  {ten:"Bìm Bịp 80,000₫",gia:80000,loiNhuan:20666,thoiHan:90},
+  {ten:"Bìm Bịp 150,000₫",gia:150000,loiNhuan:36666,thoiHan:90},
+  {ten:"Bìm Bịp 300,000₫",gia:300000,loiNhuan:110000,thoiHan:90},
+  {ten:"Bìm Bịp 500,000₫",gia:500000,loiNhuan:205000,thoiHan:90},
+  {ten:"Bìm Bịp 1,000,000₫",gia:1000000,loiNhuan:340000,thoiHan:90}
+];
+
+// ==== Tabs ====
+function openTab(tabName){
+  var x=document.getElementsByClassName("tabcontent");
+  for(var i=0;i<x.length;i++) x[i].style.display="none";
+  document.getElementById(tabName).style.display="block";
+}
+
+// ==== Player Display ====
+function showDualGame(){
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("dualGameBox").style.display="block";
+  document.getElementById("playerName").innerText=currentUser.name;
+  document.getElementById("balance").innerText=currentUser.balance;
+  document.getElementById("hoTen").innerText=currentUser.name;
+  document.getElementById("balanceHS").innerText=currentUser.balance;
+  renderGoiDauTu();
+  renderGoiDaMua();
+  renderHistBank();
+  renderHistRut();
+}
+
+// ==== Login / Register / Forgot ====
+function showRegister(){document.getElementById("loginBox").style.display="none";document.getElementById("registerBox").style.display="block";}
+function showLogin(){document.getElementById("loginBox").style.display="block";document.getElementById("registerBox").style.display="none";document.getElementById("forgotBox").style.display="none";document.getElementById("dualGameBox").style.display="none";}
+function showForgot(){document.getElementById("loginBox").style.display="none";document.getElementById("forgotBox").style.display="block";}
+
+function login(){
+  var user=document.getElementById("loginUser").value.trim();
+  var pass=document.getElementById("loginPass").value.trim();
+  db.ref("users/"+user).once("value",snap=>{
+    if(snap.exists()){
+      var data=snap.val();
+      if(data.locked){alert("Tài khoản đã bị khoá!");return;}
+      if(data.pass===pass){
+        currentUser=data;
+        document.getElementById("cskh").style.display="none";
+        showDualGame();
+      }else{alert("Sai mật khẩu!");}
+    }else{alert("Tài khoản không tồn tại!");}
+  });
+}
+
+function register(){
+  var user=document.getElementById("regUser").value.trim();
+  var pass=document.getElementById("regPass").value.trim();
+  var pass2=document.getElementById("regPass2").value.trim();
+  var phone=document.getElementById("phone").value.trim();
+  var name=document.getElementById("name").value.trim();
+  if(!user||!pass||!pass2||!phone||!name){alert("Điền đầy đủ thông tin");return;}
+  if(pass!==pass2){alert("Mật khẩu nhập lại không khớp");return;}
+  if(!/^[a-zA-Z0-9]+$/.test(user)){alert("Tên tài khoản chỉ chữ và số");return;}
+  if(!/^0\d{9}$/.test(phone)){alert("Số điện thoại không hợp lệ");return;}
+  
+  // chỉ 1 số điện thoại
+  db.ref("users").orderByChild("phone").equalTo(phone).once("value",snap=>{
+    if(snap.exists()){alert("Số điện thoại đã được sử dụng!");return;}
+    db.ref("users/"+user).once("value",snap2=>{
+      if(snap2.exists()){alert("Tài khoản đã tồn tại!");return;}
+      var newUser={user:user,pass:pass,phone:phone,name:name,balance:400,locked:false,goi:{},bank:null,rut:[]};
+      db.ref("users/"+user).set(newUser,err=>{
+        if(err){alert("Đăng ký thất bại");}else{alert("Tạo tài khoản thành công! Bạn có 40,000 VNĐ ban đầu.");showLogin();}
+      });
+    });
+  });
+}
+
+function resetPass(){
+  var user=document.getElementById("forgotUser").value.trim();
+  var phone=document.getElementById("forgotPhone").value.trim();
+  if(!user||!phone){alert("Nhập đầy đủ thông tin");return;}
+  db.ref("users/"+user).once("value",snap=>{
+    if(snap.exists()){
+      var data=snap.val();
+      if(data.phone===phone){alert("Mật khẩu của bạn là: "+data.pass);showLogin();}
+      else{alert("Số điện thoại không đúng!");}
+    }else{alert("Tài khoản không tồn tại!");}
+  });
+}
+
+function logout(){ currentUser=null;showLogin();document.getElementById("cskh").style.display="block"; }
+
+// ==== Gói đầu tư ====
+function renderGoiDauTu(){
+  var box=document.getElementById("goiDauTu"); box.innerHTML="";
+  goiList.forEach((g,i)=>{
+    var div=document.createElement("div"); div.className="goiBox";
+    div.innerHTML=`
+      <h3>${g.ten}</h3>
+      Giá: ${g.gia.toLocaleString()} VNĐ<br>
+      Lợi nhuận: ${g.loiNhuan.toLocaleString()} VNĐ/ngày<br>
+      Thời hạn: ${g.thoiHan} ngày<br><br>
+      <button onclick="showNap(${i})">Mua gói</button>
+      <div id="nap${i}" style="display:none;margin-top:10px;background:#111;padding:10px;border-radius:8px;">
+        <b>Thông tin chuyển khoản</b><br><br>
+        CTK: bui van duc <button class="copyBtn" onclick="copyText('bui van duc')">Copy</button><br>
+        STK: 222202121027 <button class="copyBtn" onclick="copyText('222202121027')">Copy</button><br>
+        Ngân hàng: MB Bank<br>
+        Số tiền: ${g.gia.toLocaleString()} VNĐ<br>
+        Mã GD: ${currentUser.name} <button class="copyBtn" onclick="copyText('${currentUser.name}')">Copy</button><br>
+        <button onclick="muaGoi(${i})">Xác nhận mua</button>
+      </div>
+    `;
+    box.appendChild(div);
+  });
+}
+
+function showNap(i){
+  var el=document.getElementById("nap"+i);
+  el.style.display=(el.style.display=="none")?"block":"none";
+}
+
+function copyText(txt){navigator.clipboard.writeText(txt); alert("Đã copy: "+txt);}
+
+// ==== Hiển thị gói đã mua ====
+function renderGoiDaMua(){
+  var box=document.getElementById("goiDaMua"); box.innerHTML="";
+  db.ref("users/"+currentUser.user+"/goi").once("value",snap=>{
+    snap.forEach(ss=>{
+      var g=ss.val();
+      var div=document.createElement("div");
+      div.className="goiBox";
+      div.innerHTML=`${g.ten} - Ngày còn lại: ${g.thoiHanCon} - Lợi nhuận/ngày: ${g.loiNhuan.toLocaleString()} VNĐ`;
+      box.appendChild(div);
+    });
+  });
+}
+
+// ==== Mua gói ====
+function muaGoi(i){
+  var g=goiList[i];
+  if(currentUser.balance<g.gia){alert("Không đủ tiền mua gói");return;}
+  currentUser.balance-=g.gia;
+  document.getElementById("balance").innerText=currentUser.balance;
+  document.getElementById("balanceHS").innerText=currentUser.balance;
+
+  var newGoi={ten:g.ten,gia:g.gia,loiNhuan:g.loiNhuan,thoiHan:g.thoiHan,thoiHanCon:g.thoiHan,ngayMua:Date.now(),daCong:0};
+  var goiRef=db.ref("users/"+currentUser.user+"/goi").push();
+  goiRef.set(newGoi);
+  db.ref("users/"+currentUser.user+"/balance").set(currentUser.balance);
+  renderGoiDaMua();
+  alert("Mua gói thành công! Sau 24h hệ thống sẽ tự động cộng lợi nhuận.");
+}
+
+// ==== Bank Info ====
+function toggleBankInfo(){
+  var el=document.getElementById("bankInfo");
+  el.style.display=(el.style.display=="none")?"block":"none";
+}
+
+function lienKet(){
+  var ctk=document.getElementById("linkCtk").value.trim();
+  var stk=document.getElementById("linkStk").value.trim();
+  var nh=document.getElementById("linkNganHang").value.trim();
+  if(!ctk||!stk||!nh){alert("Nhập đầy đủ thông tin");return;}
+  db.ref("users/"+currentUser.user+"/bank").set({ctk:ctk,stk:stk,nh:nh,thoiGian:Date.now()});
+  alert("Liên kết thành công!");
+  renderHistBank();
+}
+
+function renderHistBank(){
+  var box=document.getElementById("histBank"); box.innerHTML="";
+  db.ref("users/"+currentUser.user+"/bank").once("value",snap=>{
+    if(snap.exists()){
+      var b=snap.val();
+      var div=document.createElement("div"); div.className="histBox";
+      div.innerHTML=`CTK: ${b.ctk} | STK: ${b.stk} | Ngân hàng: ${b.nh}`;
+      box.appendChild(div);
+    }
+  });
+}
+
+// ==== Lịch sử rút tiền ====
+function renderHistRut(){
+  var box=document.getElementById("histRut"); box.innerHTML="";
+  db.ref("users/"+currentUser.user+"/rut").once("value",snap=>{
+    snap.forEach(ss=>{
+      var r=ss.val();
+      var div=document.createElement("div"); div.className="histBox";
+      div.innerHTML=`Số tiền: ${r.tien.toLocaleString()} VNĐ | Trạng thái: ${r.trangThai}`;
+      box.appendChild(div);
+    });
+  });
+}
+
+// ==== Rút tiền ====
+function rutTien(){
+  var tien=parseInt(document.getElementById("rutTien").value);
+  if(!tien||tien<50000){alert("Rút tối thiểu 50,000 VNĐ");return;}
+  if(!currentUser.bank){alert("Phải liên kết ngân hàng trước khi rút");return;}
+  if(!currentUser.goi || Object.keys(currentUser.goi).length===0){alert("Phải mua ít nhất 1 gói trước khi rút");return;}
+  if(tien>currentUser.balance){alert("Không đủ số dư");return;}
+  
+  // Trừ tiền ngay
+  currentUser.balance-=tien;
+  document.getElementById("balance").innerText=currentUser.balance;
+  document.getElementById("balanceHS").innerText=currentUser.balance;
+  db.ref("users/"+currentUser.user+"/balance").set(currentUser.balance);
+  
+  // Lưu lịch sử rút tiền
+  var rutRef=db.ref("users/"+currentUser.user+"/rut").push();
+  rutRef.set({tien:tien,trangThai:"Đang xử lý",time:Date.now()});
+  
+  renderHistRut();
+  alert("Yêu cầu rút tiền đã được gửi! Vui lòng chờ xử lý từ admin.");
+}
+</script>
+</body>
+</html>
